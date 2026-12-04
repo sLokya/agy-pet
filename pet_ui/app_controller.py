@@ -50,6 +50,7 @@ class AgyPetController(QObject):
             always_on_top=self._prefs.always_on_top,
             locked=self._prefs.locked,
             dnd=self._prefs.dnd,
+            allow_wander=self._prefs.allow_wander,
         )
         if self._prefs.x is not None and self._prefs.y is not None:
             self._pet.move(self._prefs.x, self._prefs.y)
@@ -128,6 +129,7 @@ class AgyPetController(QObject):
         self._tray.focus_ide_requested.connect(self._on_focus_ide)
         self._tray.always_on_top_toggled.connect(self._on_always_on_top)
         self._tray.locked_toggled.connect(self._on_locked)
+        self._tray.allow_wander_toggled.connect(self._on_allow_wander)
         self._tray.dnd_toggled.connect(self._on_dnd)
         self._tray.follow_exit_toggled.connect(self._on_follow_exit)
         self._tray.bubble_dismiss_changed.connect(self._on_bubble_dismiss_changed)
@@ -284,6 +286,11 @@ class AgyPetController(QObject):
     def _on_locked(self, locked: bool) -> None:
         self._prefs.locked = locked
         self._pet.set_locked(locked)
+        save_prefs(self._prefs)
+
+    def _on_allow_wander(self, enabled: bool) -> None:
+        self._prefs.allow_wander = enabled
+        self._pet.set_allow_wander(enabled)
         save_prefs(self._prefs)
 
     def _on_dnd(self, dnd: bool) -> None:

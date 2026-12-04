@@ -19,6 +19,7 @@ class SkinPack:
     sprite_frames: dict[PetState, list[Path]] = field(default_factory=dict)
     frame_intervals_ms: dict[PetState, int] = field(default_factory=dict)
     reactions: dict[str, Path] = field(default_factory=dict)
+    idle_actions: dict[str, Path] = field(default_factory=dict)
 
 
 def list_available_skins(skins_root: Path | None = None) -> list[SkinPack]:
@@ -96,6 +97,13 @@ def load_skin_pack(skin_id: str, skins_root: Path | None = None) -> SkinPack | N
         if rp.exists():
             reactions[str(rkey)] = rp
 
+    raw_idle = meta.get("idleActions") if isinstance(meta.get("idleActions"), dict) else {}
+    idle_actions: dict[str, Path] = {}
+    for ikey, ifile in raw_idle.items():
+        ip = skin_dir / str(ifile)
+        if ip.exists():
+            idle_actions[str(ikey)] = ip
+
     return SkinPack(
         skin_id=skin_id,
         display_name=str(meta.get("name") or skin_id),
@@ -104,4 +112,5 @@ def load_skin_pack(skin_id: str, skins_root: Path | None = None) -> SkinPack | N
         sprite_frames=resolved_frames,
         frame_intervals_ms=intervals,
         reactions=reactions,
+        idle_actions=idle_actions,
     )

@@ -32,12 +32,12 @@ Stay aware of parallel agent tasks, subagents, task completions, and your remain
 ### 2. Minimalist Bare Floating Micro-Bar (No Bulky Box)
 - Floats right under her shoes with **zero outer capsule**:
   - **Left — Color-Coded Parallel Task Dots**: Cyan (`Thinking`), Periwinkle (`Tool Running`), Lavender (`Subagent`), Emerald (`Codex`), Gold (`Task Done`), Coral (`Alert`), Muted (`Idle`).
-  - **Right — High-Contrast Framed Gemini Weekly Quota Bar**: Clean visual proportion with 25/50/75% micro-ticks (no noisy digits; shifts amber `<45%` and coral `<20%`).
+  - **Right — High-Contrast Framed Gemini Weekly Quota Bar**: Clean visual proportion split into **5 equal daily segments (20% = 1 workday per segment)** with zero noisy digits (shifts amber `<45%` and coral `<20%`).
 - Hover the micro-bar (`0ms`) or linger on the catgirl (`500ms`) to expand the full telemetry card with parallel task list, exact **Gemini 5h / Weekly** remaining % & reset countdowns, and a compact single-line performance readout (`TPS · TTFT · Cache Hit · Context`).
 
 ### 3. Grounded Multi-Frame Pixel Animations
 All 6 telemetry states use bespoke local limb/prop pixel animations with feet firmly planted (no cheap whole-body bouncing):
-- **`IDLE` (12 frames)**: Smooth tail wag, independent cat-ear twitches, ahoge sway, hairclip star glint, natural eye blink.
+- **`IDLE` (12 frames + 5 autonomous behaviors)**: Smooth tail wag, independent cat-ear twitches, ahoge sway, hairclip star glint, natural eye blink — plus autonomous **strolling & stopping** (toggleable in tray), **looking around left/right**, **lazy cat stretch**, **playing with a floating Gemini star**, and **relaxed awake sitting**.
 - **`THINKING` (8 frames)**: Subtle upward eye glance, chin-finger tap, orbiting 3D pixel `?` halo + dual Gemini stars overhead.
 - **`TOOL_RUNNING` (8 frames)**: Alternating left/right hands tapping the holographic keyboard, key flash sparks, keyboard micro-recoil; automatically accelerates + spawns orbiting task wisps when `>=2` parallel tasks run.
 - **`DONE` (8 frames)**: Cheerful peace-sign wave + star sparkles (brief `3.5s` cheer if background tasks are still running, `8s` full celebration when all clear).

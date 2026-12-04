@@ -167,3 +167,4 @@ class PetPrefs:
     skin: str = "gemini-catgirl"
     follow_antigravity_exit: bool = True
     bubble_auto_hide_sec: int = 10  # 0 = click-to-dismiss only
+    allow_wander: bool = True

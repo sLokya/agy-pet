@@ -29,6 +29,7 @@ def load_prefs() -> PetPrefs:
             skin=str(data.get("skin") or config.DEFAULT_SKIN),
             follow_antigravity_exit=bool(data.get("follow_antigravity_exit", True)),
             bubble_auto_hide_sec=hide_sec,
+            allow_wander=bool(data.get("allow_wander", True)),
         )
     except (OSError, json.JSONDecodeError):
         return PetPrefs(skin=config.DEFAULT_SKIN)

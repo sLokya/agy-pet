@@ -17,6 +17,7 @@ class TrayController(QObject):
     focus_ide_requested = Signal()
     always_on_top_toggled = Signal(bool)
     locked_toggled = Signal(bool)
+    allow_wander_toggled = Signal(bool)
     dnd_toggled = Signal(bool)
     follow_exit_toggled = Signal(bool)
     bubble_dismiss_changed = Signal(int)
@@ -88,6 +89,12 @@ class TrayController(QObject):
         self._act_lock.setChecked(self._prefs.locked)
         self._act_lock.toggled.connect(self.locked_toggled.emit)
         self._menu.addAction(self._act_lock)
+
+        self._act_wander = QAction("自由走动（待机散步）", self)
+        self._act_wander.setCheckable(True)
+        self._act_wander.setChecked(self._prefs.allow_wander)
+        self._act_wander.toggled.connect(self.allow_wander_toggled.emit)
+        self._menu.addAction(self._act_wander)
 
         self._act_dnd = QAction("勿扰模式（关闭弹窗气泡）", self)
         self._act_dnd.setCheckable(True)

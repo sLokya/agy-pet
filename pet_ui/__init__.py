@@ -3,6 +3,7 @@
 from pet_ui.app_controller import AgyPetController
 from pet_ui.bubble_widget import BubbleWidget
 from pet_ui.hover_panel import HoverPanel
+from pet_ui.idle_director import IdleDecision, IdleDirector
 from pet_ui.interaction_engine import ClickReactionResult, InteractionEngine
 from pet_ui.pet_window import PetWindow
 from pet_ui.telemetry_worker import TelemetryWorker
@@ -13,6 +14,8 @@ __all__ = [
     "BubbleWidget",
     "ClickReactionResult",
     "HoverPanel",
+    "IdleDecision",
+    "IdleDirector",
     "InteractionEngine",
     "PetWindow",
     "TelemetryWorker",

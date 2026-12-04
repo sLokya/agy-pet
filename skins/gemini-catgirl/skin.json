@@ -82,5 +82,13 @@
     "belly_1": "react_belly_1.png",
     "tail_0": "react_tail_0.png",
     "tail_1": "react_tail_1.png"
+  },
+  "idleActions": {
+    "walk_0": "idle_act_walk_0.png",
+    "walk_1": "idle_act_walk_1.png",
+    "look_around": "idle_act_look_around.png",
+    "stretch": "idle_act_stretch.png",
+    "play_star": "idle_act_play_star.png",
+    "sit_chill": "idle_act_sit_chill.png"
   }
 }

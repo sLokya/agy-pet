@@ -1,4 +1,4 @@
-"""Thin frameless transparent desktop pet with 0ms elastic click response, drag sway, and bare micro-bar."""
+"""Thin frameless transparent desktop pet with elastic click response, autonomous idle behaviors, and bare micro-bar."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import math
 import time
 
 from PySide6.QtCore import QPoint, QRect, QSize, QTimer, Qt, Signal
-from PySide6.QtGui import QColor, QMouseEvent, QPainter, QPixmap
+from PySide6.QtGui import QColor, QMouseEvent, QPainter, QPixmap, QTransform
 from PySide6.QtWidgets import QApplication, QWidget
 
 import config
@@ -23,11 +23,12 @@ from pet_ui.fx_renderer import (
     paint_thinking_orbit,
     paint_ultra_slim_dock,
 )
+from pet_ui.idle_director import IdleDecision, IdleDirector
 from pet_ui.interaction_engine import InteractionEngine
 
 
 class PetWindow(QWidget):
-    """Transparent always-on-top pixel catgirl with instant physical reactions & bare micro-bar."""
+    """Transparent always-on-top pixel catgirl with instant reactions, idle strolls, and bare micro-bar."""
 
     dock_hover_entered = Signal()
     body_hover_entered = Signal()
@@ -47,16 +48,22 @@ class PetWindow(QWidget):
         always_on_top: bool = True,
         locked: bool = False,
         dnd: bool = False,
+        allow_wander: bool = True,
     ) -> None:
         super().__init__()
         self._locked = locked
         self._dnd = dnd
+        self._allow_wander = allow_wander
         self._always_on_top = always_on_top
         self._vm = PetViewModel()
         self._frame_pixmaps: dict[PetState, list[QPixmap]] = {}
         self._reaction_pixmaps: dict[str, QPixmap] = {}
+        self._idle_action_pixmaps: dict[str, tuple[QPixmap, QPixmap]] = {}  # (normal, flipped_x)
         self._frame_intervals_ms: dict[PetState, int] = {}
+
         self._engine = InteractionEngine()
+        self._idle_director = IdleDirector()
+        self._idle_decision = IdleDecision()
 
         self._dragging = False
         self._drag_moved = False
@@ -73,12 +80,11 @@ class PetWindow(QWidget):
         self.setMouseTracking(True)
         self.setWindowTitle(config.APP_NAME)
 
-        # Extra horizontal padding (+16px) so squash/tilt/hop never clip ears or tail
         total_w = config.SPRITE_CANVAS_SIZE + config.WINDOW_PADDING * 2 + 16
         total_h = (
             config.TOP_FX_HEADROOM
             + config.SPRITE_CANVAS_SIZE
-            + 8
+            + 9
             + config.WINDOW_PADDING * 2
             + 2
         )
@@ -91,11 +97,40 @@ class PetWindow(QWidget):
         self._anim_timer.start(config.ANIMATION_TICK_MS)
 
     def _on_anim_tick(self) -> None:
-        # Smoothly decay pendulum drag velocity back to 0 when resting
+        now_t = time.monotonic()
         if not self._dragging and abs(self._drag_vx) > 0.05:
             self._drag_vx *= 0.72
         elif not self._dragging:
             self._drag_vx = 0.0
+
+        # Tick autonomous IDLE behaviors when peaceful & idle
+        can_idle_act = (
+            self._vm.state == PetState.IDLE
+            and not self._dragging
+            and not self._is_hovered
+            and self._engine.active_reaction_key(now_t) is None
+            and self._engine.pose_override(now_t) is None
+        )
+        screen = QApplication.screenAt(self.geometry().center()) or QApplication.primaryScreen()
+        if screen:
+            avail = screen.availableGeometry()
+            min_x, max_x = avail.left(), avail.right() - self.width()
+        else:
+            min_x, max_x = 0, 1920 - self.width()
+
+        self._idle_decision = self._idle_director.tick(
+            now_t=now_t,
+            can_act=can_idle_act,
+            allow_walk=self._allow_wander and not self._locked,
+            cur_x=self.x(),
+            min_x=min_x,
+            max_x=max_x,
+            available_keys=set(self._idle_action_pixmaps.keys()),
+        )
+        if self._idle_decision.move_dx != 0:
+            self.move(self.x() + self._idle_decision.move_dx, self.y())
+            self.moved_live.emit()
+
         self.update()
 
     def _apply_window_flags(self, always_on_top: bool, show_after: bool = True) -> None:
@@ -115,41 +150,56 @@ class PetWindow(QWidget):
 
     def set_locked(self, locked: bool) -> None:
         self._locked = locked
+        if locked:
+            self._idle_director.interrupt()
 
     def set_dnd(self, dnd: bool) -> None:
         self._dnd = dnd
 
+    def set_allow_wander(self, enabled: bool) -> None:
+        self._allow_wander = enabled
+        if not enabled:
+            self._idle_director.interrupt()
+
     def set_skin(self, skin: SkinPack) -> None:
         self._frame_pixmaps.clear()
         self._reaction_pixmaps.clear()
+        self._idle_action_pixmaps.clear()
         self._frame_intervals_ms = dict(skin.frame_intervals_ms)
         size = config.SPRITE_CANVAS_SIZE
+        flip_xf = QTransform().scale(-1, 1)
+
         for state, paths in skin.sprite_frames.items():
             frames: list[QPixmap] = []
             for path in paths:
                 pm = QPixmap(str(path))
                 if not pm.isNull():
-                    pm = pm.scaled(
-                        size,
-                        size,
-                        Qt.AspectRatioMode.KeepAspectRatio,
-                        Qt.TransformationMode.FastTransformation,
+                    frames.append(
+                        pm.scaled(size, size, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.FastTransformation)
                     )
-                    frames.append(pm)
             if frames:
                 self._frame_pixmaps[state] = frames
+
         for rkey, rpath in skin.reactions.items():
             pm = QPixmap(str(rpath))
             if not pm.isNull():
                 self._reaction_pixmaps[rkey] = pm.scaled(
-                    size,
-                    size,
-                    Qt.AspectRatioMode.KeepAspectRatio,
-                    Qt.TransformationMode.FastTransformation,
+                    size, size, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.FastTransformation
                 )
+
+        for ikey, ipath in skin.idle_actions.items():
+            pm = QPixmap(str(ipath))
+            if not pm.isNull():
+                scaled = pm.scaled(
+                    size, size, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.FastTransformation
+                )
+                self._idle_action_pixmaps[ikey] = (scaled, scaled.transformed(flip_xf))
+
         self.update()
 
     def update_view_model(self, vm: PetViewModel) -> None:
+        if vm.state != PetState.IDLE:
+            self._idle_director.interrupt()
         self._vm = vm
         self.update()
 
@@ -158,7 +208,10 @@ class PetWindow(QWidget):
         if not screen:
             return
         avail = screen.availableGeometry()
-        self.move(avail.right() - self.width() - 24, avail.bottom() - self.height() - 18)
+        x = avail.right() - self.width() - 24
+        y = avail.bottom() - self.height() - 18
+        self.move(x, y)
+        self._idle_director.set_home_x(x)
 
     def clamp_to_visible_screen(self) -> None:
         screen = QApplication.screenAt(self.geometry().center()) or QApplication.primaryScreen()
@@ -168,6 +221,7 @@ class PetWindow(QWidget):
         x = max(avail.left(), min(self.x(), avail.right() - self.width()))
         y = max(avail.top(), min(self.y(), avail.bottom() - self.height()))
         self.move(x, y)
+        self._idle_director.set_home_x(x)
 
     def _sprite_origin(self) -> tuple[int, int]:
         sx = (self.width() - config.SPRITE_CANVAS_SIZE) // 2
@@ -184,15 +238,27 @@ class PetWindow(QWidget):
         return QRect(sx + config.SPRITE_CANVAS_SIZE - 20, sy + 6, 18, 18)
 
     def _select_sprite_frame(self, now_t: float, elapsed: float) -> QPixmap | None:
-        # 1. Highest priority: bespoke multi-stage reaction sprite (head_0->head_1, belly_0->belly_1, tail_0->tail_1)
+        # 1. Bespoke multi-stage click reaction sprite
         rkey = self._engine.active_reaction_key(now_t)
         if rkey is not None and rkey in self._reaction_pixmaps:
             return self._reaction_pixmaps[rkey]
 
-        # 2. Secondary override (e.g. wink DONE on star hairclip tap)
+        # 2. Secondary reaction pose override (e.g. wink DONE on hairclip)
         override_state = self._engine.pose_override(now_t)
-        display_state = override_state if override_state is not None else self._vm.state
+        if override_state is not None:
+            frames = self._frame_pixmaps.get(override_state) or self._frame_pixmaps.get(PetState.IDLE)
+            if frames:
+                idx = int((elapsed * 1000.0) // 175) % len(frames)
+                return frames[idx]
 
+        # 3. Autonomous IDLE action sprite (walk / look_around / stretch / play_star / sit_chill)
+        if self._vm.state == PetState.IDLE and self._idle_decision.action_key is not None:
+            pair = self._idle_action_pixmaps.get(self._idle_decision.action_key)
+            if pair is not None:
+                return pair[1] if self._idle_decision.flip_x else pair[0]
+
+        # 4. Standard telemetry state animation frames
+        display_state = self._vm.state
         frames = self._frame_pixmaps.get(display_state) or self._frame_pixmaps.get(PetState.IDLE)
         if not frames:
             return None
@@ -207,7 +273,10 @@ class PetWindow(QWidget):
                 interval_ms = 110
 
         idx = int((elapsed * 1000.0) // interval_ms) % len(frames)
-        return frames[idx]
+        pm = frames[idx]
+        if display_state == PetState.IDLE and self._idle_decision.flip_x:
+            return pm.transformed(QTransform().scale(-1, 1))
+        return pm
 
     def paintEvent(self, _event) -> None:
         painter = QPainter(self)
@@ -222,11 +291,11 @@ class PetWindow(QWidget):
         bottom_y = float(sy + config.SPRITE_CANVAS_SIZE - 4)
 
         scale_x, scale_y = self._engine.squash_scale(now_t)
+        scale_y *= self._idle_decision.extra_scale_y
         jump_y = self._engine.jump_offset_y(now_t)
         tilt_deg = self._engine.tilt_angle_deg(now_t, self._drag_vx)
         shake_x = self._engine.shake_offset_x(now_t)
 
-        # Draw catgirl with elastic squash/stretch, startled hop, and playful tilt anchored at shoes!
         if sprite and not sprite.isNull():
             painter.save()
             painter.translate(cx + shake_x, bottom_y + jump_y)
@@ -247,6 +316,11 @@ class PetWindow(QWidget):
             paint_sleeping_zzz(painter, icx + 22, sy + 12, elapsed)
         elif self._vm.state == PetState.DONE:
             paint_done_sparkles(painter, icx, sy + 14, elapsed)
+        elif self._idle_decision.play_star_fx:
+            # Extra twinkling pixel star bouncing gently near her paws while playing
+            bob_y = int(round(math.sin(elapsed * 6.5) * 5.0))
+            col = QColor(config.COLORS["border_gold"] if int(elapsed * 4) % 2 == 0 else config.COLORS["accent_cyan"])
+            paint_pixel_star(painter, sx + 104, sy + 56 + bob_y, 4, col)
 
         if self._vm.running_total >= 2 and self._vm.state in (
             PetState.TOOL_RUNNING,
@@ -267,7 +341,6 @@ class PetWindow(QWidget):
         paint_particles(painter, self._engine.active_particles(now_t))
         paint_floating_caption(painter, icx, sy - 16, self._engine.active_caption(now_t))
 
-        # Bare floating dots + framed weekly gauge (ZERO outer capsule box)
         paint_ultra_slim_dock(painter, self._dock_rect(), self._vm, elapsed)
 
     def _update_hover_zone(self, local_pos: QPoint) -> None:
@@ -282,6 +355,7 @@ class PetWindow(QWidget):
                 self.body_hover_entered.emit()
 
     def _dispatch_click(self, pt: QPoint) -> None:
+        self._idle_director.interrupt()
         sx, sy = self._sprite_origin()
         zone = self._engine.hit_test(
             pt.x(),
@@ -307,6 +381,7 @@ class PetWindow(QWidget):
 
     def enterEvent(self, event) -> None:
         self._is_hovered = True
+        self._idle_director.interrupt()
         self._hover_zone = "none"
         pos = event.position().toPoint() if hasattr(event, "position") else QPoint(0, 0)
         self._update_hover_zone(pos)
@@ -320,17 +395,18 @@ class PetWindow(QWidget):
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
         if event.button() == Qt.MouseButton.LeftButton:
+            self._idle_director.interrupt()
             self._press_global = event.globalPosition().toPoint()
             self._last_drag_x = self._press_global.x()
             self._drag_offset = self._press_global - self.frameGeometry().topLeft()
             self._dragging = not self._locked
             self._drag_moved = False
-            # 0ms instant tactile press squish!
             self._engine.trigger_press_squish()
             self.update()
             event.accept()
             return
         if event.button() == Qt.MouseButton.RightButton:
+            self._idle_director.interrupt()
             self.context_menu_requested.emit(event.globalPosition().toPoint())
             event.accept()
             return
@@ -359,10 +435,10 @@ class PetWindow(QWidget):
             self._dragging = False
             self._drag_moved = False
             if was_moved:
+                self._idle_director.set_home_x(self.x())
                 self._engine.trigger_landing_squish()
                 self.position_changed.emit(self.x(), self.y())
             else:
-                # 0ms immediate interaction on release — zero sluggish 220ms delay!
                 self._dispatch_click(event.position().toPoint())
             event.accept()
             return

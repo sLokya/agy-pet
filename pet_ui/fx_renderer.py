@@ -43,13 +43,13 @@ DOT_STATE_COLORS = {
 
 
 def compute_dock_rect(win_w: int, win_h: int, dots: list[str]) -> QRect:
-    """Compute tight bounding rect of the bare floating dots + high-contrast framed weekly gauge."""
+    """Compute tight bounding rect of the bare floating dots + 5-day framed weekly gauge."""
     count = max(1, min(5, len(dots)))
     dot_size = 5
     dot_step = 7
     dots_w = count * dot_step - (dot_step - dot_size)
     gap = 6
-    gauge_w = 50
+    gauge_w = 52
     dock_w = dots_w + gap + gauge_w
     dock_h = 9
     dx = (win_w - dock_w) // 2
@@ -296,7 +296,7 @@ def paint_ultra_slim_dock(
     dot_size = 5
     dot_step = 7
     gap = 6
-    gauge_w = 50
+    gauge_w = 52
     gauge_h = 7
 
     dx, dy, dock_h = dock_rect.x(), dock_rect.y(), dock_rect.height()
@@ -357,12 +357,12 @@ def paint_ultra_slim_dock(
         painter.setBrush(hi)
         painter.drawRect(gx + 2, gy + 1, max(1, fill_w - 2), 1)
 
-    # 25/50/75% crisp micro ticks
+    # 5 equal daily segments (20% = 1 workday per segment, exact 10px intervals inside 50px inner bar)
     tick_col = QColor("#1C1736")
-    tick_col.setAlpha(145)
+    tick_col.setAlpha(155)
     painter.setPen(QPen(tick_col, 1.0))
-    for frac in (0.25, 0.5, 0.75):
-        tx = gx + int(round(gauge_w * frac))
+    for seg in range(1, 5):
+        tx = gx + 1 + seg * 10
         painter.drawLine(tx, gy + 1, tx, gy + gauge_h - 2)
 
     painter.restore()
