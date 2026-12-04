@@ -1,7 +1,7 @@
 {
   "command": "node",
   "args": ["launcher.mjs"],
-  "restart_policy": "on_failure",
+  "restart_policy": "on-failure",
   "has_web_ui": false,
   "display_name": "Agy-Pet Companion & Telemetry Sampler",
   "description": "Samples native Antigravity LS telemetry (parallel tasks & Gemini quota) and auto-launches the Agy-Pet desktop companion."

@@ -1,8 +1,9 @@
 /**
  * Standalone Antigravity sidecar for Agy-Pet:
  * 1. Samples native Antigravity LS telemetry (zero dependency on agy-telemetry).
- * 2. Launches the PySide6 desktop pet using relative paths (.venv preferred, system pythonw fallback).
- * 3. Respects manual user quit without respawn loops, and cleanly exits when Antigravity closes.
+ * 2. Auto-launches the PySide6 desktop pet using relative paths (.venv preferred, system pythonw fallback).
+ * 3. Passes its own PID via --watch-pid so Agy-Pet cleanly exits when Antigravity stops this sidecar,
+ *    while respecting manual user quit from the tray menu until the next Antigravity restart.
  */
 
 import { spawn } from 'node:child_process';
@@ -29,25 +30,26 @@ function resolvePythonw() {
   return 'pythonw';
 }
 
-let petChild = null;
 let sampleBusy = false;
+let lastSampleErr = '';
 
 function launchPet() {
-  if (!existsSync(PET_ENTRY)) return;
+  if (!existsSync(PET_ENTRY)) {
+    console.error(`[agy-pet] entry not found: ${PET_ENTRY}`);
+    return;
+  }
   const bin = resolvePythonw();
-  petChild = spawn(bin, [PET_ENTRY, '--watch-pid', String(process.pid)], {
+  console.log(`[agy-pet] launching desktop companion: ${bin} ${PET_ENTRY} --watch-pid ${process.pid}`);
+  const child = spawn(bin, [PET_ENTRY, '--watch-pid', String(process.pid)], {
     cwd: PLUGIN_ROOT,
     windowsHide: true,
     stdio: 'ignore',
-    detached: false,
+    detached: true,
   });
-  petChild.on('exit', () => {
-    // Respect manual user exit from tray menu until next Antigravity restart
-    petChild = null;
+  child.on('error', (err) => {
+    console.error(`[agy-pet] failed to spawn ${bin}: ${err.message}`);
   });
-  petChild.on('error', () => {
-    petChild = null;
-  });
+  child.unref();
 }
 
 async function runSampleTick() {
@@ -55,29 +57,31 @@ async function runSampleTick() {
   sampleBusy = true;
   try {
     await sampleAndWritePetSnapshot();
-  } catch {
-    // Ignore transient RPC glitches during startup/shutdown
+    if (lastSampleErr) {
+      console.log('[agy-pet] LS telemetry sampling recovered');
+      lastSampleErr = '';
+    }
+  } catch (err) {
+    const msg = err?.message || String(err);
+    if (msg !== lastSampleErr) {
+      console.error(`[agy-pet] sample error: ${msg}`);
+      lastSampleErr = msg;
+    }
   } finally {
     sampleBusy = false;
   }
 }
 
-function shutdown() {
-  if (petChild && !petChild.killed) {
-    try {
-      petChild.kill();
-    } catch {
-      // ignore
-    }
-  }
+function shutdown(signal) {
+  console.log(`[agy-pet] sidecar stopping (${signal}); desktop pet will follow via --watch-pid ${process.pid}`);
   process.exit(0);
 }
 
-process.on('SIGTERM', shutdown);
-process.on('SIGINT', shutdown);
-process.stdin.on('end', shutdown);
-process.stdin.resume();
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
 
+console.log(`[agy-pet] sidecar ready (pid=${process.pid}, lsEnv=${hasLsEnv()})`);
 runSampleTick();
 launchPet();
+// Keep event loop alive until Antigravity terminates the sidecar
 setInterval(runSampleTick, 3500);

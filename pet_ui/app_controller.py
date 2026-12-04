@@ -90,6 +90,14 @@ class AgyPetController(QObject):
             self._tray.set_pet_visible_state(True)
         self._pet.raise_()
 
+    def set_watch_pid(self, pid: int) -> None:
+        """Attach or update the Antigravity sidecar PID to follow on exit."""
+        if pid <= 0:
+            return
+        self._watch_pid = pid
+        if not self._parent_timer.isActive():
+            self._parent_timer.start(config.PARENT_CHECK_MS)
+
     def shutdown(self) -> None:
         self._parent_timer.stop()
         self._hover_open_timer.stop()

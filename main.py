@@ -13,12 +13,13 @@ import config
 from pet_ui import AgyPetController
 
 
-def _ping_existing_instance() -> bool:
+def _ping_existing_instance(watch_pid: int | None = None) -> bool:
     """Return True if an existing Agy-Pet instance is already running and acknowledged."""
     sock = QLocalSocket()
     sock.connectToServer(config.PET_LOCK_NAME)
     if sock.waitForConnected(250):
-        sock.write(b"show")
+        msg = f"watch:{watch_pid}".encode("utf-8") if watch_pid else b"show"
+        sock.write(msg)
         sock.flush()
         sock.waitForBytesWritten(250)
         sock.disconnectFromServer()
@@ -40,6 +41,13 @@ def _start_instance_server(controller: AgyPetController) -> QLocalServer:
     def _handle_msg(client: QLocalSocket, ctrl: AgyPetController) -> None:
         data = bytes(client.readAll()).decode("utf-8", errors="ignore").strip()
         if data == "show":
+            ctrl.reveal_pet()
+        elif data.startswith("watch:"):
+            try:
+                pid = int(data.split(":", 1)[1].strip())
+                ctrl.set_watch_pid(pid)
+            except ValueError:
+                pass
             ctrl.reveal_pet()
         elif data == "quit":
             ctrl.shutdown()
@@ -66,7 +74,7 @@ def main() -> int:
     app.setApplicationName(config.APP_NAME)
     app.setQuitOnLastWindowClosed(False)
 
-    if _ping_existing_instance():
+    if _ping_existing_instance(args.watch_pid):
         return 0
 
     controller = AgyPetController(watch_pid=args.watch_pid)
