@@ -5,28 +5,28 @@
   "canvasSize": 256,
   "states": {
     "idle": [
-      "idle_0.png",
-      "idle_1.png",
-      "idle_2.png",
-      "idle_3.png",
-      "idle_4.png",
-      "idle_5.png",
-      "idle_6.png",
-      "idle_7.png",
-      "idle_8.png",
-      "idle_9.png",
-      "idle_10.png",
-      "idle_11.png"
+      "sit_chill_0.png",
+      "sit_chill_1.png",
+      "sit_chill_2.png",
+      "sit_chill_3.png",
+      "sit_chill_4.png",
+      "sit_chill_5.png",
+      "sit_chill_6.png",
+      "sit_chill_7.png",
+      "sit_chill_8.png",
+      "sit_chill_9.png",
+      "sit_chill_10.png",
+      "sit_chill_11.png"
     ],
     "thinking": [
-      "thinking_0.png",
-      "thinking_1.png",
-      "thinking_2.png",
-      "thinking_3.png",
-      "thinking_4.png",
-      "thinking_5.png",
-      "thinking_6.png",
-      "thinking_7.png"
+      "tool_thinking_0.png",
+      "tool_thinking_1.png",
+      "tool_thinking_2.png",
+      "tool_thinking_3.png",
+      "tool_thinking_4.png",
+      "tool_thinking_5.png",
+      "tool_thinking_6.png",
+      "tool_thinking_7.png"
     ],
     "tool_running": [
       "tool_running_0.png",
@@ -69,8 +69,8 @@
   },
   "frameIntervalMs": {
     "tool_running": 155,
-    "idle": 250,
-    "thinking": 230,
+    "idle": 260,
+    "thinking": 240,
     "done": 175,
     "alert": 145,
     "sleeping": 420
@@ -86,9 +86,39 @@
   "idleActions": {
     "walk_0": "idle_act_walk_0.png",
     "walk_1": "idle_act_walk_1.png",
+    "walk_2": "idle_act_walk_2.png",
+    "walk_3": "idle_act_walk_3.png",
     "look_around": "idle_act_look_around.png",
     "stretch": "idle_act_stretch.png",
     "play_star": "idle_act_play_star.png",
-    "sit_chill": "idle_act_sit_chill.png"
+    "ponder": [
+      "ponder_0.png",
+      "ponder_1.png",
+      "ponder_2.png",
+      "ponder_3.png",
+      "ponder_4.png",
+      "ponder_5.png",
+      "ponder_6.png",
+      "ponder_7.png"
+    ],
+    "stand": [
+      "stand_0.png",
+      "stand_1.png",
+      "stand_2.png",
+      "stand_3.png",
+      "stand_4.png",
+      "stand_5.png",
+      "stand_6.png",
+      "stand_7.png",
+      "stand_8.png",
+      "stand_9.png",
+      "stand_10.png",
+      "stand_11.png"
+    ]
+  },
+  "transitions": {
+    "stand_up": "trans_stand_up.png",
+    "summon_kb": "trans_summon_kb.png",
+    "drowsy": "trans_drowsy.png"
   }
 }

@@ -20,6 +20,8 @@ class SkinPack:
     frame_intervals_ms: dict[PetState, int] = field(default_factory=dict)
     reactions: dict[str, Path] = field(default_factory=dict)
     idle_actions: dict[str, Path] = field(default_factory=dict)
+    idle_action_frames: dict[str, list[Path]] = field(default_factory=dict)
+    transitions: dict[str, Path] = field(default_factory=dict)
 
 
 def list_available_skins(skins_root: Path | None = None) -> list[SkinPack]:
@@ -99,10 +101,28 @@ def load_skin_pack(skin_id: str, skins_root: Path | None = None) -> SkinPack | N
 
     raw_idle = meta.get("idleActions") if isinstance(meta.get("idleActions"), dict) else {}
     idle_actions: dict[str, Path] = {}
+    idle_action_frames: dict[str, list[Path]] = {}
     for ikey, ifile in raw_idle.items():
-        ip = skin_dir / str(ifile)
-        if ip.exists():
-            idle_actions[str(ikey)] = ip
+        frames_list: list[Path] = []
+        if isinstance(ifile, list):
+            for fname in ifile:
+                ip = skin_dir / str(fname)
+                if ip.exists():
+                    frames_list.append(ip)
+        elif isinstance(ifile, str):
+            ip = skin_dir / ifile
+            if ip.exists():
+                frames_list.append(ip)
+        if frames_list:
+            idle_actions[str(ikey)] = frames_list[0]
+            idle_action_frames[str(ikey)] = frames_list
+
+    raw_trans = meta.get("transitions") if isinstance(meta.get("transitions"), dict) else {}
+    transitions: dict[str, Path] = {}
+    for tkey, tfile in raw_trans.items():
+        tp = skin_dir / str(tfile)
+        if tp.exists():
+            transitions[str(tkey)] = tp
 
     return SkinPack(
         skin_id=skin_id,
@@ -113,4 +133,6 @@ def load_skin_pack(skin_id: str, skins_root: Path | None = None) -> SkinPack | N
         frame_intervals_ms=intervals,
         reactions=reactions,
         idle_actions=idle_actions,
+        idle_action_frames=idle_action_frames,
+        transitions=transitions,
     )

@@ -76,6 +76,7 @@ class InteractionEngine:
         sprite_y: int,
         dock_rect: QRect,
         alert_badge_rect: QRect | None,
+        is_seated: bool = False,
     ) -> str:
         if dock_rect.adjusted(-4, -4, 4, 4).contains(px, py):
             return "dock"
@@ -95,20 +96,25 @@ class InteractionEngine:
         if state == PetState.SLEEPING:
             return "sleeping_body" if ry >= 24 else "none"
 
-        # Generous fluffy tail hit zone (right in TOOL_RUNNING, left otherwise)
-        if state == PetState.TOOL_RUNNING:
+        # Generous fluffy tail hit zone (right in WORKING keyboard pose, bottom-left when seated/standing)
+        if state in (PetState.TOOL_RUNNING, PetState.THINKING):
             if rx >= 82 and ry >= 82:
+                return "tail"
+        elif is_seated:
+            if rx <= 60 and ry >= 88:
                 return "tail"
         else:
             if rx <= 50 and ry >= 82:
                 return "tail"
 
-        # Star hairclip / upper-right cheek
-        if 74 <= rx <= 104 and 18 <= ry <= 50:
+        # Star hairclip / upper-right cheek (shifted down ~12px while seated)
+        clip_y0, clip_y1 = (30, 62) if is_seated else (18, 50)
+        if 74 <= rx <= 104 and clip_y0 <= ry <= clip_y1:
             return "clip"
 
-        # Head / cat ears / ahoge
-        if ry <= 58:
+        # Head / cat ears / ahoge (shifted down ~14px while seated)
+        head_max_y = 72 if is_seated else 58
+        if ry <= head_max_y:
             return "head"
 
         # Belly / torso / skirt

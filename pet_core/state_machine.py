@@ -89,9 +89,9 @@ class PetStateMachine:
         if self._preview_state is not None:
             final_state = self._preview_state
             preview_labels = {
-                PetState.IDLE: ("预览: 待命", "手动预览待命动作"),
-                PetState.THINKING: ("预览: 思考", "手动预览思考与绕圈问号"),
-                PetState.TOOL_RUNNING: ("预览: 敲键盘", "手动预览双手敲键盘动画"),
+                PetState.IDLE: ("预览: 休息", "手动预览常驻坐姿休息与随机小剧场"),
+                PetState.THINKING: ("预览: 思考", "手动预览慢敲键盘与头顶问号星环"),
+                PetState.TOOL_RUNNING: ("预览: 敲键盘", "手动预览双手高速敲键盘动画"),
                 PetState.DONE: ("预览: 完工", "手动预览任务完成欢呼"),
                 PetState.ALERT: ("预览: 告警", "手动预览告警与慌张动作"),
                 PetState.SLEEPING: ("预览: 打盹", "手动预览打盹呼吸（点击叫醒）"),
