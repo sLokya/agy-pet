@@ -1,0 +1,8 @@
+{
+  "name": "agy-pet",
+  "displayName": "Agy-Pet — Pixel Gemini Desktop Companion",
+  "version": "1.0.0",
+  "description": "Standalone Windows transparent pixel-art Gemini catgirl desktop pet & live telemetry HUD for Antigravity IDE. Zero dependency on agy-telemetry — includes built-in hooks, lightweight LS RPC sampler, parallel task indicator dots, Gemini 5h/weekly quota bars, and bespoke multi-stage interactive animations.",
+  "author": "sLokya",
+  "repository": "https://github.com/sLokya/agy-pet"
+}

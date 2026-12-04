@@ -1,0 +1,86 @@
+{
+  "name": "Gemini Catgirl",
+  "id": "gemini-catgirl",
+  "author": "Agy-Pet",
+  "canvasSize": 256,
+  "states": {
+    "idle": [
+      "idle_0.png",
+      "idle_1.png",
+      "idle_2.png",
+      "idle_3.png",
+      "idle_4.png",
+      "idle_5.png",
+      "idle_6.png",
+      "idle_7.png",
+      "idle_8.png",
+      "idle_9.png",
+      "idle_10.png",
+      "idle_11.png"
+    ],
+    "thinking": [
+      "thinking_0.png",
+      "thinking_1.png",
+      "thinking_2.png",
+      "thinking_3.png",
+      "thinking_4.png",
+      "thinking_5.png",
+      "thinking_6.png",
+      "thinking_7.png"
+    ],
+    "tool_running": [
+      "tool_running_0.png",
+      "tool_running_1.png",
+      "tool_running_2.png",
+      "tool_running_3.png",
+      "tool_running_4.png",
+      "tool_running_5.png",
+      "tool_running_6.png",
+      "tool_running_7.png"
+    ],
+    "done": [
+      "done_0.png",
+      "done_1.png",
+      "done_2.png",
+      "done_3.png",
+      "done_4.png",
+      "done_5.png",
+      "done_6.png",
+      "done_7.png"
+    ],
+    "alert": [
+      "alert_0.png",
+      "alert_1.png",
+      "alert_2.png",
+      "alert_3.png",
+      "alert_4.png",
+      "alert_5.png"
+    ],
+    "sleeping": [
+      "sleeping_0.png",
+      "sleeping_1.png",
+      "sleeping_2.png",
+      "sleeping_3.png",
+      "sleeping_4.png",
+      "sleeping_5.png",
+      "sleeping_6.png",
+      "sleeping_7.png"
+    ]
+  },
+  "frameIntervalMs": {
+    "tool_running": 155,
+    "idle": 250,
+    "thinking": 230,
+    "done": 175,
+    "alert": 145,
+    "sleeping": 420
+  },
+  "reactions": {
+    "head_0": "react_head_0.png",
+    "head_1": "react_head_1.png",
+    "belly_0": "react_belly_0.png",
+    "belly_1": "react_belly_1.png",
+    "tail_0": "react_tail_0.png",
+    "tail_1": "react_tail_1.png"
+  }
+}
